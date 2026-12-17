@@ -16,19 +16,19 @@ pub mod Null {
     }
 
     ///
-    /// Returns `None` if `x` is `null`, and `Some(x)` otherwise.
+    /// Returns `Some(x)` if `x` is non-null. Otherwise returns `None`.
     ///
     pub def toOption(x: a): Option[a] =
         if (isNull(x)) None else Some(x)
 
     ///
-    /// Returns `Err(e)` if `x` is `null`, and `Ok(x)` otherwise.
+    /// Returns `Ok(x)` if `x` is non-null. Otherwise returns `Err(e)`.
     ///
     pub def toResult(e: e, x: a): Result[e, a] =
         if (isNull(x)) Err(e) else Ok(x)
 
     ///
-    /// Returns `d` if `x` is `null`, and `x` otherwise.
+    /// Returns `x` if `x` is non-null. Otherwise returns `d`.
     ///
     pub def getWithDefault(d: a, x: a): a =
         if (isNull(x)) d else x
