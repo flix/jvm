@@ -6,6 +6,10 @@ A Flix package for Java interoperability.
 
 - `Null` — functions that turn a possible `null` from Java into an `Option`, a `Result` or a default value.
 
+## Documentation
+
+The API documentation is available at <https://flix.github.io/jvm/>.
+
 ## Usage
 
 Add the package to the `flix.toml` of your own project:
@@ -16,19 +20,6 @@ Add the package to the `flix.toml` of your own project:
 ```
 
 The package must be `unrestricted` because it imports Java classes.
-
-Its modules are then available under `jvm`:
-
-```flix
-use jvm::Null
-import java.lang.System
-
-def main(): Unit \ IO =
-    match Null.toOption(System.getProperty("user.home")) {
-        case Some(dir) => println("Home directory: ${dir}")
-        case None      => println("No home directory")
-    }
-```
 
 ## License
 
