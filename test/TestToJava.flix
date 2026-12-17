@@ -4,7 +4,21 @@ mod TestToJava {
 
     import java.util.{List => JList}
     import java.util.{Map => JMap}
+    import java.util.Optional
     import java.util.{Set => JSet}
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Bool                                                                    //
+    /////////////////////////////////////////////////////////////////////////////
+    @Test
+    def boolToJava01(): Unit \ Assert =
+        let b = ToJava.toJava(true);
+        assertEq(expected = true, Bool.booleanValue(b))
+
+    @Test
+    def boolToJava02(): Unit \ Assert =
+        let b = ToJava.toJava(false);
+        assertEq(expected = false, Bool.booleanValue(b))
 
     /////////////////////////////////////////////////////////////////////////////
     // Int8                                                                    //
@@ -251,6 +265,24 @@ mod TestToJava {
     def vectorToJava03(): Unit \ {Assert, IO} =
         let v: JList[String] = ToJava.toJava(Vector#{"one", "two"});
         assertTrue(JList.of("one", "two").equals(v))
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Option                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+    @Test
+    def optionToJava01(): Unit \ {Assert, IO} =
+        let o: Optional[String] = ToJava.toJava((None: Option[String]));
+        assertTrue(Optional.empty().equals(o))
+
+    @Test
+    def optionToJava02(): Unit \ {Assert, IO} =
+        let o: Optional[String] = ToJava.toJava(Some("one"));
+        assertTrue(Optional.of("one").equals(o))
+
+    @Test
+    def optionToJava03(): Unit \ {Assert, IO} =
+        let o: Optional[Int32] = ToJava.toJava(Some(42));
+        assertEq(expected = 42, o.get())
 
     /////////////////////////////////////////////////////////////////////////////
     // Order                                                                   //

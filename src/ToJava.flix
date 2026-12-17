@@ -8,16 +8,17 @@
 ///
 /// Trait for types that can be converted to Java, and its instances.
 ///
-/// Converts one layer: the elements of a collection are not converted.
+/// Converts one layer: nested values are not converted.
 ///
 pub mod ToJava {
 
-    import java.lang.{Byte, Character, Double, Float, Integer, Long, Short}
+    import java.lang.{Boolean, Byte, Character, Double, Float, Integer, Long, Short}
     import java.math.BigInteger
     import java.util.ArrayList
     import java.util.Comparator
     import java.util.{List => JList}
     import java.util.{Map => JMap}
+    import java.util.Optional
     import java.util.{Set => JSet}
     import java.util.TreeMap
     import java.util.TreeSet
@@ -42,6 +43,11 @@ pub mod ToJava {
         ///
         pub def toJava(x: t): ToJava.Out[t] \ ToJava.Aef[t]
 
+    }
+
+    instance ToJava[Bool] {
+        type Out = Boolean
+        pub def toJava(b: Bool): Boolean = Bool.valueOf(b)
     }
 
     instance ToJava[Int8] {
@@ -92,6 +98,15 @@ pub mod ToJava {
     instance ToJava[String] {
         type Out = String
         pub def toJava(s: String): String = s
+    }
+
+    instance ToJava[Option[a]] {
+        type Out = Optional[a]
+        type Aef = IO
+        pub def toJava(o: Option[a]): Optional[a] \ IO = match o {
+            case None    => Optional.empty()
+            case Some(x) => Optional.of(x)
+        }
     }
 
     instance ToJava[List[a]] {
