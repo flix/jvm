@@ -8,7 +8,7 @@
 ///
 /// Trait for types that can be converted to Java, and its instances.
 ///
-/// Converts one layer: values inside a collection or an `Option` are not converted.
+/// Converts one layer: nested values are not converted.
 ///
 pub mod ToJava {
 
