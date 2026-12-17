@@ -8,20 +8,19 @@
 ///
 /// Trait for types that can be converted to Java, and its instances.
 ///
-/// Converts one layer: nested values are not converted.
+/// Nested values are converted as well.
 ///
 pub mod ToJava {
 
     import java.lang.{Boolean, Byte, Character, Double, Float, Integer, Long, Short}
     import java.math.BigInteger
     import java.util.ArrayList
-    import java.util.Comparator
+    import java.util.LinkedHashMap
+    import java.util.LinkedHashSet
     import java.util.{List => JList}
     import java.util.{Map => JMap}
     import java.util.Optional
     import java.util.{Set => JSet}
-    import java.util.TreeMap
-    import java.util.TreeSet
 
     ///
     /// Trait for types that can be converted to Java.
@@ -100,91 +99,95 @@ pub mod ToJava {
         pub def toJava(s: String): String = s
     }
 
-    instance ToJava[Option[a]] {
-        type Out = Optional[a]
-        type Aef = IO
-        pub def toJava(o: Option[a]): Optional[a] \ IO = match o {
-            case None    => Optional.empty()
-            case Some(x) => Optional.of(x)
-        }
+    instance ToJava[Option[a]] with ToJava[a] {
+        type Out = Optional[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(o: Option[a]): Optional[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toOptional(ToJava.toJava, o)
     }
 
-    instance ToJava[List[a]] {
-        type Out = JList[a]
-        type Aef = IO
-        pub def toJava(l: List[a]): JList[a] \ IO = toList(l)
+    instance ToJava[List[a]] with ToJava[a] {
+        type Out = JList[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(xs: List[a]): JList[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toList(ToJava.toJava, xs)
     }
 
-    instance ToJava[Chain[a]] {
-        type Out = JList[a]
-        type Aef = IO
-        pub def toJava(c: Chain[a]): JList[a] \ IO = toList(c)
+    instance ToJava[Chain[a]] with ToJava[a] {
+        type Out = JList[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(xs: Chain[a]): JList[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toList(ToJava.toJava, xs)
     }
 
-    instance ToJava[Vector[a]] {
-        type Out = JList[a]
-        type Aef = IO
-        pub def toJava(v: Vector[a]): JList[a] \ IO = toList(v)
+    instance ToJava[Vector[a]] with ToJava[a] {
+        type Out = JList[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(xs: Vector[a]): JList[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toList(ToJava.toJava, xs)
     }
 
-    instance ToJava[Nel[a]] {
-        type Out = JList[a]
-        type Aef = IO
-        pub def toJava(l: Nel[a]): JList[a] \ IO = toList(l)
+    instance ToJava[Nel[a]] with ToJava[a] {
+        type Out = JList[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(xs: Nel[a]): JList[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toList(ToJava.toJava, xs)
     }
 
-    instance ToJava[Nec[a]] {
-        type Out = JList[a]
-        type Aef = IO
-        pub def toJava(l: Nec[a]): JList[a] \ IO = toList(l)
+    instance ToJava[Nec[a]] with ToJava[a] {
+        type Out = JList[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(xs: Nec[a]): JList[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toList(ToJava.toJava, xs)
     }
 
-    instance ToJava[Set[a]] with Order[a] {
-        type Out = JSet[a]
-        type Aef = IO
-        pub def toJava(s: Set[a]): JSet[a] \ IO = toSet(s)
+    instance ToJava[Set[a]] with ToJava[a] {
+        type Out = JSet[ToJava.Out[a]]
+        type Aef = ToJava.Aef[a] + IO
+        pub def toJava(s: Set[a]): JSet[ToJava.Out[a]] \ ToJava.Aef[a] + IO = toSet(ToJava.toJava, s)
     }
 
-    instance ToJava[Map[k, v]] with Order[k] {
-        type Out = JMap[k, v]
-        type Aef = IO
-        pub def toJava(m: Map[k, v]): JMap[k, v] \ IO = toMap(m)
+    instance ToJava[Map[k, v]] with ToJava[k], ToJava[v] {
+        type Out = JMap[ToJava.Out[k], ToJava.Out[v]]
+        type Aef = ToJava.Aef[k] + ToJava.Aef[v] + IO
+        pub def toJava(m: Map[k, v]): JMap[ToJava.Out[k], ToJava.Out[v]] \ ToJava.Aef[k] + ToJava.Aef[v] + IO =
+            toMap(ToJava.toJava, ToJava.toJava, m)
     }
 
     ///
-    /// Returns a comparator that follows the order on `a`.
+    /// Returns `o` as an `Optional` with `f` applied to its value.
     ///
-    def comparator(): Comparator[a] \ IO with Order[a] =
-        new Comparator[a] {
-            def compare(_this: Comparator[a], x: a, y: a): Int32 = Order.compare(x, y) |> Comparison.toInt32
-        }
+    def toOptional(f: a -> b \ ef, o: Option[a]): Optional[b] \ ef + IO = match o {
+        case None    => Optional.empty()
+        case Some(x) => let y = f(x); Optional.of(y)
+    }
 
     ///
-    /// Returns the elements of `xs` as a new `ArrayList`.
+    /// Returns the elements of `xs` as a new `ArrayList` with `f` applied to every element.
     ///
-    def toList(xs: c): JList[a] \ IO + ForEach.Aef[c] with ForEach[c] where ForEach.Elm[c] ~ a =
-        let l: ArrayList[a] = new ArrayList();
+    def toList(f: a -> b \ ef, xs: c): JList[b] \ ef + IO + ForEach.Aef[c] with ForEach[c] where ForEach.Elm[c] ~ a =
+        let l: ArrayList[b] = new ArrayList();
         foreach (x <- xs) {
-            discard l.add(x)
+            discard l.add(f(x))
         };
         checked_cast(l)
 
     ///
-    /// Returns the elements of `s` as a new `TreeSet` that follows the order on `a`.
+    /// Returns the elements of `s` as a new `LinkedHashSet` with `f` applied to every element.
     ///
-    def toSet(s: Set[a]): JSet[a] \ IO with Order[a] =
-        let order: Comparator[a] = comparator();
-        let r: TreeSet[a] = new TreeSet(order);
-        Set.forEach(x -> discard r.add(x), s);
+    /// The elements are added in the order on `a`.
+    ///
+    def toSet(f: a -> b \ ef, s: Set[a]): JSet[b] \ ef + IO =
+        let r: LinkedHashSet[b] = new LinkedHashSet();
+        Set.forEach(x -> discard r.add(f(x)), s);
         checked_cast(r)
 
     ///
-    /// Returns the bindings of `m` as a new `TreeMap` that follows the order on `k`.
+    /// Returns the bindings of `m` as a new `LinkedHashMap` with `f` applied to every key and `g` to every value.
     ///
-    def toMap(m: Map[k, v]): JMap[k, v] \ IO with Order[k] =
-        let order: Comparator[k] = comparator();
-        let r: TreeMap[k, v] = new TreeMap(order);
-        Map.forEach((k, v) -> discard r.put(k, v), m);
+    /// The bindings are added in the order on `k1`.
+    ///
+    def toMap(f: k1 -> k2 \ ef1, g: v1 -> v2 \ ef2, m: Map[k1, v1]): JMap[k2, v2] \ ef1 + ef2 + IO =
+        let r: LinkedHashMap[k2, v2] = new LinkedHashMap();
+        Map.forEach((k, v) -> {
+            let k2 = f(k);
+            let v2 = g(v);
+            discard r.put(k2, v2)
+        }, m);
         checked_cast(r)
 
 }

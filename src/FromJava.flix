@@ -8,7 +8,7 @@
 ///
 /// Trait for types that can be converted from Java, and its instances.
 ///
-/// Converts one layer: nested values are not converted.
+/// Nested values are converted as well.
 ///
 pub mod FromJava {
 
@@ -97,62 +97,69 @@ pub mod FromJava {
         pub def fromJava(s: String): String = s
     }
 
-    instance FromJava[Option[a]] {
-        type In = Optional[a]
-        pub def fromJava(o: Optional[a]): Option[a] =
-            if (o.isPresent()) Some(o.get()) else None
+    instance FromJava[Option[a]] with FromJava[a] {
+        type In = Optional[FromJava.In[a]]
+        type Aef = FromJava.Aef[a]
+        pub def fromJava(o: Optional[FromJava.In[a]]): Option[a] \ FromJava.Aef[a] = fromOptional(FromJava.fromJava, o)
     }
 
-    instance FromJava[List[a]] {
-        type In = JList[a]
-        type Aef = IO
-        pub def fromJava(l: JList[a]): List[a] \ IO = fromList(l)
+    instance FromJava[List[a]] with FromJava[a] {
+        type In = JList[FromJava.In[a]]
+        type Aef = FromJava.Aef[a] + IO
+        pub def fromJava(l: JList[FromJava.In[a]]): List[a] \ FromJava.Aef[a] + IO = fromList(FromJava.fromJava, l)
     }
 
-    instance FromJava[Chain[a]] {
-        type In = JList[a]
-        type Aef = IO
-        pub def fromJava(l: JList[a]): Chain[a] \ IO = fromList(l) |> List.toChain
+    instance FromJava[Chain[a]] with FromJava[a] {
+        type In = JList[FromJava.In[a]]
+        type Aef = FromJava.Aef[a] + IO
+        pub def fromJava(l: JList[FromJava.In[a]]): Chain[a] \ FromJava.Aef[a] + IO = fromList(FromJava.fromJava, l) |> List.toChain
     }
 
-    instance FromJava[Vector[a]] {
-        type In = JList[a]
-        type Aef = IO
-        pub def fromJava(l: JList[a]): Vector[a] \ IO = fromList(l) |> List.toVector
+    instance FromJava[Vector[a]] with FromJava[a] {
+        type In = JList[FromJava.In[a]]
+        type Aef = FromJava.Aef[a] + IO
+        pub def fromJava(l: JList[FromJava.In[a]]): Vector[a] \ FromJava.Aef[a] + IO = fromList(FromJava.fromJava, l) |> List.toVector
     }
 
-    instance FromJava[Set[a]] with Order[a] {
-        type In = JSet[a]
-        type Aef = IO
-        pub def fromJava(s: JSet[a]): Set[a] \ IO = fromSet(s)
+    instance FromJava[Set[a]] with FromJava[a], Order[a] {
+        type In = JSet[FromJava.In[a]]
+        type Aef = FromJava.Aef[a] + IO
+        pub def fromJava(s: JSet[FromJava.In[a]]): Set[a] \ FromJava.Aef[a] + IO = fromSet(FromJava.fromJava, s)
     }
 
-    instance FromJava[Map[k, v]] with Order[k] {
-        type In = JMap[k, v]
-        type Aef = IO
-        pub def fromJava(m: JMap[k, v]): Map[k, v] \ IO = fromMap(m)
+    instance FromJava[Map[k, v]] with FromJava[k], FromJava[v], Order[k] {
+        type In = JMap[FromJava.In[k], FromJava.In[v]]
+        type Aef = FromJava.Aef[k] + FromJava.Aef[v] + IO
+        pub def fromJava(m: JMap[FromJava.In[k], FromJava.In[v]]): Map[k, v] \ FromJava.Aef[k] + FromJava.Aef[v] + IO =
+            fromMap(FromJava.fromJava, FromJava.fromJava, m)
     }
 
     ///
-    /// Returns the elements of `l` as a list.
+    /// Returns `o` as an `Option` with `f` applied to its value.
     ///
-    def fromList(l: JList[a]): List[a] \ IO =
+    def fromOptional(f: a -> b \ ef, o: Optional[a]): Option[b] \ ef =
+        if (o.isPresent()) Some(f(o.get())) else None
+
+    ///
+    /// Returns the elements of `l` as a list with `f` applied to every element.
+    ///
+    def fromList(f: a -> b \ ef, l: JList[a]): List[b] \ ef + IO =
         let iter = l.iterator();
-        List.unfoldWithIter(() -> next(iter))
+        List.unfoldWithIter(() -> next(iter) |> Option.map(f))
 
     ///
-    /// Returns the elements of `s` as a set that follows the order on `a`.
+    /// Returns the elements of `s` as a set with `f` applied to every element.
     ///
-    def fromSet(s: JSet[a]): Set[a] \ IO with Order[a] =
+    def fromSet(f: a -> b \ ef, s: JSet[a]): Set[b] \ ef + IO with Order[b] =
         let iter = s.iterator();
-        Set.unfoldWithIter(() -> next(iter))
+        Set.unfoldWithIter(() -> next(iter) |> Option.map(f))
 
     ///
-    /// Returns the bindings of `m` as a map that follows the order on `k`.
+    /// Returns the bindings of `m` as a map with `f` applied to every key and `g` to every value.
     ///
-    def fromMap(m: JMap[k, v]): Map[k, v] \ IO with Order[k] =
+    def fromMap(f: k1 -> k2 \ ef1, g: v1 -> v2 \ ef2, m: JMap[k1, v1]): Map[k2, v2] \ ef1 + ef2 + IO with Order[k2] =
         let iter = m.entrySet().iterator();
-        Map.unfoldWithIter(() -> next(iter) |> Option.map(e -> (e.getKey(), e.getValue())))
+        Map.unfoldWithIter(() -> next(iter) |> Option.map(e -> (f(e.getKey()), g(e.getValue()))))
 
     ///
     /// Returns `Some(x)` if `iter` has a next element `x`. Otherwise returns `None`.

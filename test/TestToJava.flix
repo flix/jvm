@@ -2,6 +2,7 @@ mod TestToJava {
 
     use Assert.{assertEq, assertTrue}
 
+    import java.lang.Integer
     import java.util.{List => JList}
     import java.util.{Map => JMap}
     import java.util.Optional
@@ -281,8 +282,8 @@ mod TestToJava {
 
     @Test
     def optionToJava03(): Unit \ {Assert, IO} =
-        let o: Optional[Int32] = ToJava.toJava(Some(42));
-        assertEq(expected = 42, o.get())
+        let o: Optional[Integer] = ToJava.toJava(Some(42));
+        assertEq(expected = 42, Int32.intValue(o.get()))
 
     /////////////////////////////////////////////////////////////////////////////
     // Order                                                                   //
@@ -294,22 +295,69 @@ mod TestToJava {
         case Blue
     }
 
+    instance ToJava[Color] {
+        type Out = String
+        pub def toJava(c: Color): String = match c {
+            case Color.Red   => "red"
+            case Color.Green => "green"
+            case Color.Blue  => "blue"
+        }
+    }
+
     @Test
     def setOrderToJava01(): Unit \ {Assert, IO} =
-        let s: JSet[Color] = ToJava.toJava(Set#{Color.Blue, Color.Red, Color.Green});
-        let l: List[Color] = FromJava.fromJava(JList.copyOf(s));
-        assertEq(expected = Color.Red :: Color.Green :: Color.Blue :: Nil, l)
+        let s: JSet[String] = ToJava.toJava(Set#{Color.Blue, Color.Red, Color.Green});
+        assertTrue(JList.of("red", "green", "blue").equals(JList.copyOf(s)))
 
     @Test
     def setOrderToJava02(): Unit \ {Assert, IO} =
-        let s: JSet[Int32] = ToJava.toJava(Set#{3, 1, 2});
+        let s: JSet[Integer] = ToJava.toJava(Set#{3, 1, 2});
         let l: List[Int32] = FromJava.fromJava(JList.copyOf(s));
         assertEq(expected = 1 :: 2 :: 3 :: Nil, l)
 
     @Test
     def mapOrderToJava01(): Unit \ {Assert, IO} =
-        let m: JMap[Color, Int32] = ToJava.toJava(Map#{Color.Blue => 3, Color.Red => 1, Color.Green => 2});
+        let m: JMap[String, Integer] = ToJava.toJava(Map#{Color.Blue => 3, Color.Red => 1, Color.Green => 2});
         let l: List[Int32] = FromJava.fromJava(JList.copyOf(m.values()));
         assertEq(expected = 1 :: 2 :: 3 :: Nil, l)
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Nested                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def nestedToJava01(): Unit \ {Assert, IO} =
+        let l: JList[JList[String]] = ToJava.toJava(List#{List#{"one", "two"}, Nil});
+        assertTrue(JList.of(JList.of("one", "two"), JList.of()).equals(l))
+
+    @Test
+    def nestedToJava02(): Unit \ {Assert, IO} =
+        let l: JList[Optional[String]] = ToJava.toJava(Some("one") :: None :: Nil);
+        assertTrue(JList.of(Optional.of("one"), Optional.empty()).equals(l))
+
+    @Test
+    def nestedToJava03(): Unit \ {Assert, IO} =
+        let o: Optional[JList[String]] = ToJava.toJava(Some(Vector#{"one"}));
+        assertTrue(Optional.of(JList.of("one")).equals(o))
+
+    @Test
+    def nestedToJava04(): Unit \ {Assert, IO} =
+        let s: JSet[JList[String]] = ToJava.toJava(Set#{List#{"one"}, List#{"one", "two"}});
+        assertTrue(JSet.of(JList.of("one"), JList.of("one", "two")).equals(s))
+
+    @Test
+    def nestedToJava05(): Unit \ {Assert, IO} =
+        let m: JMap[String, JList[String]] = ToJava.toJava(Map#{"a" => List#{"one"}, "b" => Nil});
+        assertTrue(JMap.of("a", JList.of("one"), "b", JList.of()).equals(m))
+
+    @Test
+    def nestedToJava06(): Unit \ {Assert, IO} =
+        let l: JList[String] = ToJava.toJava(Color.Green :: Color.Red :: Nil);
+        assertTrue(JList.of("green", "red").equals(l))
+
+    @Test
+    def nestedToJava07(): Unit \ {Assert, IO} =
+        let l: JList[JList[JList[String]]] = ToJava.toJava(List#{List#{List#{"one"}}});
+        assertTrue(JList.of(JList.of(JList.of("one"))).equals(l))
 
 }

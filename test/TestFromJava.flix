@@ -1,6 +1,7 @@
 mod TestFromJava {
 
     use Assert.{assertTrue, assertEq}
+    import java.lang.Integer
     import java.util.ArrayList
     import java.util.HashMap
     import java.util.HashSet
@@ -277,7 +278,7 @@ mod TestFromJava {
 
     @Test
     def optionFromJava03(): Unit \ Assert + IO =
-        let o: Optional[Int32] = Optional.of(42);
+        let o: Optional[Integer] = Optional.of(Int32.valueOf(42));
         assertEq(expected = Some(42), (FromJava.fromJava(o): Option[Int32]))
 
     /////////////////////////////////////////////////////////////////////////////
@@ -310,5 +311,39 @@ mod TestFromJava {
         let before: Map[String, String] = FromJava.fromJava(view);
         discard m.put("b", "two");
         assertEq(expected = Map#{"a" => "one"}, before)
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Nested                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def nestedFromJava01(): Unit \ Assert + IO =
+        let l = JList.of(JList.of("one", "two"), JList.of());
+        assertEq(expected = List#{List#{"one", "two"}, Nil}, (FromJava.fromJava(l): List[List[String]]))
+
+    @Test
+    def nestedFromJava02(): Unit \ Assert + IO =
+        let l: JList[Optional[String]] = JList.of(Optional.of("one"), Optional.empty());
+        assertEq(expected = Some("one") :: None :: Nil, (FromJava.fromJava(l): List[Option[String]]))
+
+    @Test
+    def nestedFromJava03(): Unit \ Assert + IO =
+        let o: Optional[JList[String]] = Optional.of(JList.of("one"));
+        assertEq(expected = Some(Vector#{"one"}), (FromJava.fromJava(o): Option[Vector[String]]))
+
+    @Test
+    def nestedFromJava04(): Unit \ Assert + IO =
+        let s = JSet.of(JList.of("one"), JList.of("one", "two"));
+        assertEq(expected = Set#{List#{"one"}, List#{"one", "two"}}, (FromJava.fromJava(s): Set[List[String]]))
+
+    @Test
+    def nestedFromJava05(): Unit \ Assert + IO =
+        let m = JMap.of("a", JList.of("one"), "b", JList.of());
+        assertEq(expected = Map#{"a" => List#{"one"}, "b" => Nil}, (FromJava.fromJava(m): Map[String, List[String]]))
+
+    @Test
+    def nestedRoundTrip01(): Unit \ Assert + IO =
+        let m = Map#{1 => Some(List#{1.5, 2.5}), 2 => None};
+        assertEq(expected = m, (FromJava.fromJava(ToJava.toJava(m)): Map[Int32, Option[List[Float64]]]))
 
 }
