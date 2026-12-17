@@ -17,7 +17,7 @@ Add the package to the `flix.toml` of your own project:
 
 ```toml
 [dependencies]
-"github:flix/jvm" = { version = "0.1.0", security = "unrestricted" }
+"github:flix/jvm" = { version = "0.2.0", security = "unrestricted" }
 ```
 
 The package must be `unrestricted` because it imports Java classes.
