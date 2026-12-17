@@ -14,6 +14,7 @@ pub mod FromJava {
 
     import java.lang.{Byte, Character, Double, Float, Integer, Long, Short}
     import java.math.BigInteger
+    import java.util.{Iterator => JIterator}
     import java.util.{List => JList}
     import java.util.{Map => JMap}
     import java.util.{Set => JSet}
@@ -125,36 +126,26 @@ pub mod FromJava {
     ///
     def fromList(l: JList[a]): List[a] \ IO =
         let iter = l.iterator();
-        def loop(acc) =
-            if (iter.hasNext())
-                loop(iter.next() :: acc)
-            else
-                List.reverse(acc);
-        loop(Nil)
+        List.unfoldWithIter(() -> next(iter))
 
     ///
     /// Returns the elements of `s` as a set that follows the order on `a`.
     ///
     def fromSet(s: JSet[a]): Set[a] \ IO with Order[a] =
         let iter = s.iterator();
-        def loop(acc) =
-            if (iter.hasNext())
-                loop(Set.insert(iter.next(), acc))
-            else
-                acc;
-        loop(Set.empty())
+        Set.unfoldWithIter(() -> next(iter))
 
     ///
     /// Returns the bindings of `m` as a map that follows the order on `k`.
     ///
     def fromMap(m: JMap[k, v]): Map[k, v] \ IO with Order[k] =
         let iter = m.entrySet().iterator();
-        def loop(acc) =
-            if (iter.hasNext()) {
-                let e = iter.next();
-                loop(Map.insert(e.getKey(), e.getValue(), acc))
-            } else
-                acc;
-        loop(Map.empty())
+        Map.unfoldWithIter(() -> next(iter) |> Option.map(e -> (e.getKey(), e.getValue())))
+
+    ///
+    /// Returns `Some(x)` if `iter` has a next element `x`. Otherwise returns `None`.
+    ///
+    def next(iter: JIterator[a]): Option[a] \ IO =
+        if (iter.hasNext()) Some(iter.next()) else None
 
 }
