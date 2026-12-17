@@ -5,6 +5,7 @@ A Flix package for Java interoperability.
 ## Modules
 
 - `Null` — functions that turn a possible `null` from Java into an `Option`, a `Result` or a default value.
+- `Box` — a trait for boxing and unboxing values of primitive types.
 
 ## Documentation
 
