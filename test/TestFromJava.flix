@@ -5,11 +5,26 @@ mod TestFromJava {
     import java.util.HashMap
     import java.util.HashSet
     import java.util.{Map => JMap}
+    import java.util.Optional
     import java.util.{Set => JSet}
     import java.util.{List => JList}
     import java.lang.{String => JString}
     import java.math.BigInteger
     import java.math.BigDecimal
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Bool                                                                    //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def boolFromJava01(): Unit \ Assert =
+        let b = Bool.valueOf(true);
+        assertEq(expected = true, FromJava.fromJava(b))
+
+    @Test
+    def boolFromJava02(): Unit \ Assert =
+        let b = Bool.valueOf(false);
+        assertEq(expected = false, FromJava.fromJava(b))
 
     /////////////////////////////////////////////////////////////////////////////
     // Int8                                                                    //
@@ -245,6 +260,25 @@ mod TestFromJava {
     def vectorFromJava03(): Unit \ Assert + IO =
         let v = JList.of("one", "two");
         assertEq(expected = Vector#{"one", "two"}, (FromJava.fromJava(v): Vector[String]))
+
+    /////////////////////////////////////////////////////////////////////////////
+    // Option                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def optionFromJava01(): Unit \ Assert + IO =
+        let o: Optional[String] = Optional.empty();
+        assertEq(expected = None, (FromJava.fromJava(o): Option[String]))
+
+    @Test
+    def optionFromJava02(): Unit \ Assert + IO =
+        let o: Optional[String] = Optional.of("one");
+        assertEq(expected = Some("one"), (FromJava.fromJava(o): Option[String]))
+
+    @Test
+    def optionFromJava03(): Unit \ Assert + IO =
+        let o: Optional[Int32] = Optional.of(42);
+        assertEq(expected = Some(42), (FromJava.fromJava(o): Option[Int32]))
 
     /////////////////////////////////////////////////////////////////////////////
     // Mutation                                                                //

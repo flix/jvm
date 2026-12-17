@@ -8,15 +8,16 @@
 ///
 /// Trait for types that can be converted from Java, and its instances.
 ///
-/// Converts one layer: the elements of a collection are not converted.
+/// Converts one layer: values inside a collection or an `Option` are not converted.
 ///
 pub mod FromJava {
 
-    import java.lang.{Byte, Character, Double, Float, Integer, Long, Short}
+    import java.lang.{Boolean, Byte, Character, Double, Float, Integer, Long, Short}
     import java.math.BigInteger
     import java.util.{Iterator => JIterator}
     import java.util.{List => JList}
     import java.util.{Map => JMap}
+    import java.util.Optional
     import java.util.{Set => JSet}
 
     ///
@@ -39,6 +40,11 @@ pub mod FromJava {
         ///
         pub def fromJava(x: FromJava.In[t]): t \ FromJava.Aef[t]
 
+    }
+
+    instance FromJava[Bool] {
+        type In = Boolean
+        pub def fromJava(b: Boolean): Bool = Bool.booleanValue(b)
     }
 
     instance FromJava[Int8] {
@@ -89,6 +95,12 @@ pub mod FromJava {
     instance FromJava[String] {
         type In = String
         pub def fromJava(s: String): String = s
+    }
+
+    instance FromJava[Option[a]] {
+        type In = Optional[a]
+        pub def fromJava(o: Optional[a]): Option[a] =
+            if (o.isPresent()) Some(o.get()) else None
     }
 
     instance FromJava[List[a]] {
